@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { onResume } from '../../lib/resume';
 import { supabase } from '../../lib/supabase';
 import { createSyncQueue, localQueueStorage, type QueueOp, type SyncQueue, type SyncSnapshot } from './syncQueue';
 
@@ -67,11 +68,14 @@ export function startSync(userId: string): () => void {
   const flush = () => void ensureQueue(userId).flush();
   flush();
   window.addEventListener('online', flush);
+  // Back in the foreground (phone): send what was rated before the app was suspended.
+  const stopResume = onResume(flush, 0);
   const timer = window.setInterval(() => {
     if (ensureQueue(userId).getSnapshot().pending > 0) flush();
   }, 30_000);
   return () => {
     window.removeEventListener('online', flush);
+    stopResume();
     window.clearInterval(timer);
     // Sign-out or user switch: stop this user's queue. Pending ops stay in
     // localStorage and are sent on the next sign-in.

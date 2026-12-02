@@ -163,6 +163,11 @@ export const de = {
     emptyContent: 'Vorder- oder Rückseite muss ausgefüllt sein.',
     notFound: 'Diese Karte gibt es nicht (mehr).',
   },
+  update: {
+    available: 'Eine neue Version von Recall ist da.',
+    reload: 'Aktualisieren',
+    later: 'Später',
+  },
   deckExport: {
     action: 'Exportieren',
     exportAll: 'Alle exportieren',

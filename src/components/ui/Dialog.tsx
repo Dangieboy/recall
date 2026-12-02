@@ -33,7 +33,7 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
         // Click on the backdrop (the dialog element itself, outside the panel).
         if (e.target === ref.current) onClose();
       }}
-      className={`m-auto w-[calc(100%-2rem)] ${size === 'lg' ? 'max-w-2xl' : 'max-w-md'} rounded-2xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/50 dark:bg-slate-900 dark:text-slate-100`}
+      className={`mx-auto mt-[max(1rem,env(safe-area-inset-top))] mb-auto w-[calc(100%-2rem)] sm:m-auto ${size === 'lg' ? 'max-w-2xl' : 'max-w-md'} rounded-2xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/50 dark:bg-slate-900 dark:text-slate-100`}
     >
       {open && (
         <div className="flex max-h-[85dvh] flex-col">

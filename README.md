@@ -97,6 +97,15 @@ auf dem Handy wie eine App auf den Startbildschirm legen (eigenes Icon, Vollbild
    - **Android (Chrome):** Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“
    - **iPhone (Safari):** Teilen-Symbol → „Zum Home-Bildschirm“
 
+**Synchronisation:** Alle Daten liegen in Supabase. Kommt die App in den Vordergrund
+(App-Wechsel am Handy, Fenster wieder aktiv) oder ist wieder online, lädt sie Decks,
+Statistik und Einstellungen neu und sendet offline gespeicherte Bewertungen. Gerätebezogen
+bleiben nur Ansicht-Einstellungen (Hell/Dunkel, Lern-Filter) und eine angefangene Session.
+
+**Updates:** Jeder Build schreibt `version.json`. Die laufende App prüft beim Start, alle
+30 Minuten und beim Zurückkehren, ob eine neue Version veröffentlicht wurde, und lädt sie
+beim nächsten Zurückkehren in die App automatisch (im Karteneditor erst nach Rückfrage).
+
 > Über `npm run dev -- --host` und `http://<PC-IP>:5173` im WLAN lässt sich die App
 > zwar öffnen, aber ohne HTTPS sperrt der Browser Funktionen, die Lernen und Export
 > brauchen. Zum Nutzen daher immer die HTTPS-Adresse verwenden.
@@ -122,6 +131,8 @@ auf dem Handy wie eine App auf den Startbildschirm legen (eigenes Icon, Vollbild
   (`.apkg`, mit Bildern/Audio und Deck-Struktur; in Anki und wieder in Recall importierbar)
   oder als CSV-Tabelle. Erneuter Export aktualisiert in Anki dieselben Notizen statt sie zu
   verdoppeln. Der Lernstand wird nicht exportiert (dafür gibt es das JSON-Backup in den Einstellungen).
+- **Handy:** installierbar als App (Startbildschirm, Vollbild), Bedienung per Daumen,
+  automatische Synchronisation und Updates (siehe „Auf dem Handy nutzen“).
 - **Einstellungen:** eigene Bewertungsskala (2–6 Stufen mit Punktwert und Farbe),
   Schwelle für „sicher“, Lern-Standards, Hell-/Dunkel-Modus, JSON-Export aller Daten.
 

@@ -10,7 +10,7 @@ export function useDeckData() {
   const query = useQuery(async () => {
     const [decks, rows] = await Promise.all([listDecks(), fetchStatusCounts(settings.masteredStreak)]);
     return { decks, own: aggregateCounts(rows, settings.levels) };
-  }, [settings.masteredStreak, settings.levels]);
+  }, [settings.masteredStreak, settings.levels], { refetchOnResume: true });
 
   const decks = useMemo(() => query.data?.decks ?? [], [query.data]);
   const own = useMemo(() => query.data?.own ?? new Map(), [query.data]);

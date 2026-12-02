@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { t } from '../../i18n';
 import { niceScale, type DayPoint } from './stats';
 
@@ -18,6 +18,13 @@ export function ActivityChart({ points }: { points: DayPoint[] }) {
   const scale = niceScale(max);
   const ticks = Array.from({ length: Math.round(scale.max / scale.step) + 1 }, (_, i) => i * scale.step);
   const activePoint = active !== null ? points[active] : undefined;
+  // Keep the tooltip inside the chart: anchor it left/right near the edges.
+  const tooltipPos = (i: number): CSSProperties => {
+    const pct = ((i + 0.5) / points.length) * 100;
+    if (pct < 30) return { left: `calc(${pct}% - 12px)` };
+    if (pct > 70) return { right: `calc(${100 - pct}% - 12px)` };
+    return { left: `${pct}%`, translate: '-50% -100%' };
+  };
 
   return (
     <div>
@@ -72,8 +79,8 @@ export function ActivityChart({ points }: { points: DayPoint[] }) {
             {activePoint && active !== null && (
               <div
                 role="status"
-                className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
-                style={{ left: `${((active + 0.5) / points.length) * 100}%` }}
+                className="pointer-events-none absolute -top-2 z-10 -translate-y-full rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
+                style={tooltipPos(active)}
               >
                 <div className="font-semibold">{fmtDay(activePoint.day, { weekday: 'short', day: 'numeric', month: 'short' })}</div>
                 <div>

@@ -116,7 +116,7 @@ export function StudySetupPage() {
   const { settings } = useSettings();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const decksQuery = useQuery(listDecks, []);
+  const decksQuery = useQuery(listDecks, [], { refetchOnResume: true });
   const [filter, setFilter] = useState<StudyFilter>(() => initialFilter(settings, params.get('deck')));
   const [timeLimitText, setTimeLimitText] = useState(() => (filter.timeLimitMin ? String(filter.timeLimitMin) : ''));
   const [count, setCount] = useState<number | null>(null);

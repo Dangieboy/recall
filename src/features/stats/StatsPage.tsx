@@ -29,8 +29,8 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 export function StatsPage() {
   const { settings } = useSettings();
   const deckData = useDeckData();
-  const daily = useQuery(() => fetchDailyStats(366), []);
-  const sessions = useQuery(() => fetchRecentSessions(15), []);
+  const daily = useQuery(() => fetchDailyStats(366), [], { refetchOnResume: true });
+  const sessions = useQuery(() => fetchRecentSessions(15), [], { refetchOnResume: true });
 
   const today = isoDay(new Date(), userTimeZone());
   const rows = useMemo(() => daily.data ?? [], [daily.data]);

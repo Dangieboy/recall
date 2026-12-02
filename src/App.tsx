@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
+import { UpdateBanner } from './components/UpdateBanner';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { LoginPage } from './features/auth/LoginPage';
 import { RequireAuth } from './features/auth/RequireAuth';
@@ -18,6 +19,7 @@ import { StudySetupPage } from './features/study/StudySetupPage';
 export default function App() {
   return (
     <AuthProvider>
+      <UpdateBanner />
       <HashRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
