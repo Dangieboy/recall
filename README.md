@@ -79,12 +79,19 @@ npm run build    # Produktions-Build nach dist/
 Die App ist eine Web-App mit App-Manifest: Einmal online gestellt, lässt sie sich
 auf dem Handy wie eine App auf den Startbildschirm legen (eigenes Icon, Vollbild).
 
-1. **Online stellen** (HTTPS ist Pflicht), z. B. mit Netlify Drop:
-   `npm run build`, dann den Ordner `dist/` auf <https://app.netlify.com/drop> ziehen.
-   Die Werte aus `.env` stecken danach im Build – das ist beim Publishable Key so
-   vorgesehen. Nach jeder Änderung neu bauen und hochladen.
+1. **Online stellen** (HTTPS ist Pflicht) – über GitHub Pages, automatisch bei jedem
+   Push auf `main` ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)):
+   - Repository → **Settings → Secrets and variables → Actions → New repository secret**:
+     `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` (Werte wie in `.env`; nur der
+     Publishable Key – er steht nach dem Build ohnehin im ausgelieferten JavaScript).
+   - **Settings → Pages → Build and deployment → Source: „GitHub Actions“**.
+   - Unter **Actions** den Workflow „Deploy to GitHub Pages“ starten (oder pushen).
+     Die App liegt dann unter `https://<github-name>.github.io/<repo>/`.
+   - GitHub Pages ist im kostenlosen Plan nur für **öffentliche** Repositories verfügbar.
+     Alternative ohne Veröffentlichung des Codes: `npm run build` und den Ordner
+     `dist/` auf <https://app.netlify.com/drop> ziehen.
 2. **Supabase:** Authentication → URL Configuration → die neue Adresse
-   (z. B. `https://<name>.netlify.app/**`) bei den Redirect URLs ergänzen
+   (z. B. `https://<github-name>.github.io/<repo>/**`) bei den Redirect URLs ergänzen
    (nur für Magic Links nötig).
 3. **Auf dem Handy** die Adresse öffnen und anmelden, dann
    - **Android (Chrome):** Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“
