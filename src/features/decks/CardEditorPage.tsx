@@ -21,6 +21,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useSettings } from '../settings/SettingsContext';
 import { createCard, deleteCards, fetchCardReviews, getCard, resetCardStatus, updateCard } from './cardsApi';
 import { DeckSelect } from './DeckSelect';
+import { imageFileName, imageFilesFrom, imageSnippet, insertAt, replaceMarker, uploadMarker } from './imagePaste';
 import { listDecks } from './decksApi';
 
 type Side = 'front' | 'back';
@@ -51,7 +52,14 @@ export function CardEditorPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [preview, setPreview] = useState<Record<Side, boolean>>({ front: false, back: false });
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [uploads, setUploads] = useState(0);
+  const uploading = uploads > 0;
+  const [dropTarget, setDropTarget] = useState<Side | null>(null);
+  const [uploadHint, setUploadHint] = useState<string | null>(null);
+  // "Wait for the upload" is obsolete once everything is uploaded.
+  useEffect(() => {
+    if (uploads === 0) setUploadHint((h) => (h === t.editor.waitForUpload ? null : h));
+  }, [uploads]);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'delete' | 'reset' | null>(null);
@@ -105,6 +113,10 @@ export function CardEditorPage() {
 
   async function save(andNew: boolean) {
     if (!draft?.deckId) return;
+    if (uploading) {
+      setUploadHint(t.editor.waitForUpload);
+      return;
+    }
     if (!draft.front.trim() && !draft.back.trim()) {
       setError(new Error(t.editor.emptyContent));
       return;
@@ -156,28 +168,62 @@ export function CardEditorPage() {
     }
   }
 
-  async function handleImage(file: File) {
-    if (!user || !draft?.deckId) return;
-    setUploading(true);
-    setError(null);
-    try {
-      const key = `${crypto.randomUUID().slice(0, 8)}-${storageKeyFor(file.name)}`;
-      await uploadMedia(user.id, draft.deckId, key, file, file.type || mimeTypeFor(file.name));
-      const ref = mediaRef(draft.deckId, key);
-      const alt = file.name.replace(/[[\]"<>]/g, '');
-      const snippet = draft.format === 'markdown' ? `![${alt}](${ref})` : `<img src="${ref}" alt="${alt}">`;
-      const side = lastSide.current;
-      const el = refs[side].current;
-      const value = draft[side];
-      const pos = el?.selectionStart ?? value.length;
-      set({ [side]: value.slice(0, pos) + snippet + value.slice(pos) });
-      setPreview((p) => ({ ...p, [side]: false }));
-    } catch (err) {
-      setError(err);
-    } finally {
-      setUploading(false);
-      if (fileInput.current) fileInput.current.value = '';
+  /**
+   * Uploads images (pasted screenshots, dropped or picked files) and puts
+   * them into `side` at the given selection. A placeholder appears at once,
+   * so typing can go on while the upload runs.
+   */
+  async function insertImages(files: File[], side: Side, selStart?: number, selEnd?: number) {
+    if (!user || !draft || files.length === 0) return;
+    const deckId = draft.deckId;
+    if (!deckId) {
+      setUploadHint(t.editor.chooseDeckFirst);
+      return;
     }
+    setUploadHint(null);
+    setError(null);
+    const format = draft.format;
+    const el = refs[side].current;
+    const value = draft[side];
+    const start = selStart ?? el?.selectionStart ?? value.length;
+    const end = selEnd ?? el?.selectionEnd ?? start;
+    const now = new Date();
+    const items = files.map((file, i) => {
+      const name = imageFileName(file, new Date(now.getTime() + i * 1000));
+      return { file, name, marker: uploadMarker(crypto.randomUUID().slice(0, 8), t.editor.uploadingImage) };
+    });
+    const inserted = insertAt(value, start, end, items.map((it) => it.marker).join('\n'));
+    set({ [side]: inserted.value });
+    setPreview((p) => ({ ...p, [side]: false }));
+    requestAnimationFrame(() => {
+      const area = refs[side].current;
+      area?.focus();
+      area?.setSelectionRange(inserted.caret, inserted.caret);
+    });
+
+    setUploads((n) => n + items.length);
+    await Promise.all(
+      items.map(async (it) => {
+        let replacement = '';
+        try {
+          const key = `${crypto.randomUUID().slice(0, 8)}-${storageKeyFor(it.name)}`;
+          await uploadMedia(user.id, deckId, key, it.file, it.file.type || mimeTypeFor(it.name));
+          const alt = /^screenshot-/.test(it.name) ? 'Screenshot' : it.name.replace(/\.[^.]+$/, '');
+          replacement = imageSnippet(format, mediaRef(deckId, key), alt);
+        } catch (err) {
+          setError(err);
+        } finally {
+          setDraft((d) => (d ? { ...d, [side]: replaceMarker(d[side], it.marker, replacement) } : d));
+          setUploads((n) => n - 1);
+        }
+      }),
+    );
+  }
+
+  function handleImage(file: File) {
+    void insertImages([file], lastSide.current).finally(() => {
+      if (fileInput.current) fileInput.current.value = '';
+    });
   }
 
   const card: Card | null = cardQuery.data ?? null;
@@ -209,12 +255,32 @@ export function CardEditorPage() {
         <Textarea
           ref={refs[side]}
           label={side === 'front' ? t.editor.front : t.editor.back}
-          className="min-h-32"
+          className={`min-h-32 ${dropTarget === side ? 'ring-2 ring-indigo-400' : ''}`}
           labelHidden
           value={draft[side]}
           onFocus={() => (lastSide.current = side)}
           onChange={(e) => set({ [side]: e.target.value })}
           onKeyDown={handleKeyDown}
+          onPaste={(e) => {
+            const files = imageFilesFrom(e.clipboardData, 'paste');
+            if (files.length === 0) return; // plain text paste
+            e.preventDefault();
+            void insertImages(files, side, e.currentTarget.selectionStart, e.currentTarget.selectionEnd);
+          }}
+          onDragOver={(e) => {
+            if ([...e.dataTransfer.items].some((i) => i.kind === 'file')) {
+              e.preventDefault();
+              setDropTarget(side);
+            }
+          }}
+          onDragLeave={() => setDropTarget(null)}
+          onDrop={(e) => {
+            setDropTarget(null);
+            const files = imageFilesFrom(e.dataTransfer, 'drop');
+            if (files.length === 0) return;
+            e.preventDefault();
+            void insertImages(files, side, e.currentTarget.selectionStart, e.currentTarget.selectionEnd);
+          }}
           rows={side === 'front' ? 4 : 6}
           autoFocus={side === 'front' && isNew}
         />
@@ -260,9 +326,17 @@ export function CardEditorPage() {
               if (f) void handleImage(f);
             }}
           />
-          <Button variant="secondary" onClick={() => fileInput.current?.click()} loading={uploading}>
-            {uploading ? t.editor.uploading : t.editor.insertImage}
-          </Button>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button variant="secondary" onClick={() => fileInput.current?.click()} loading={uploading}>
+              {uploading ? t.editor.uploading : t.editor.insertImage}
+            </Button>
+            <span className="text-sm text-slate-500 dark:text-slate-400">{t.editor.pasteHint}</span>
+          </div>
+          {uploadHint && (
+            <div className="mt-2">
+              <Alert tone="error">{uploadHint}</Alert>
+            </div>
+          )}
         </div>
 
         <Input label={t.editor.tags} value={draft.tags} placeholder={t.editor.tagsHint} onChange={(e) => set({ tags: e.target.value })} />
@@ -286,15 +360,15 @@ export function CardEditorPage() {
         <div className="flex flex-wrap gap-2">
           {isNew ? (
             <>
-              <Button type="submit" loading={saving}>
+              <Button type="submit" loading={saving} disabled={uploading}>
                 {t.common.save}
               </Button>
-              <Button variant="secondary" onClick={() => void save(true)} disabled={saving}>
+              <Button variant="secondary" onClick={() => void save(true)} disabled={saving || uploading}>
                 {t.editor.saveAndNew}
               </Button>
             </>
           ) : (
-            <Button type="submit" loading={saving}>
+            <Button type="submit" loading={saving} disabled={uploading}>
               {t.common.save}
             </Button>
           )}

@@ -114,7 +114,8 @@ beim nächsten Zurückkehren in die App automatisch (im Karteneditor erst nach R
 
 - **Decks:** beliebig verschachtelt, umbenennen/verschieben/löschen, Statusbalken je Deck
   (Unterdecks werden mitgezählt).
-- **Karten:** Editor mit Markdown oder HTML, Vorschau, Bild-Upload, Tags, Notiz,
+- **Karten:** Editor mit Markdown oder HTML, Vorschau, Bild-Upload (auch Screenshots per
+  Strg+V oder Drag & Drop), Tags, Notiz,
   Verlauf; Kartenbrowser mit Suche, Filter (Status, Tag, Unterdecks) und Massenaktionen.
 - **Lernen:** Auswahl nach Decks und Status; Reihenfolge, Kartenlimit und optionales
   Zeitlimit in Minuten (zählt nur, solange die Session offen ist).
